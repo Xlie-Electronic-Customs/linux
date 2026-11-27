@@ -7,6 +7,7 @@
 #include <linux/qrtr.h>
 #include <linux/string.h>
 #include <linux/types.h>
+#include <linux/sizes.h>
 
 #include "ipa.h"
 #include "ipa_mem.h"
@@ -392,6 +393,19 @@ init_modem_driver_req(struct ipa_qmi *ipa_qmi)
 			req.hw_stats_drop_size_valid = 1;
 			req.hw_stats_drop_size = ipa->mem_offset + mem->size;
 		}
+	}
+
+	/* The per stats smem info fields are only valid for IPA v5.1+ */
+	if (ipa->version >= IPA_VERSION_5_1) {
+		req.per_stats_smem_info_valid = 1;
+		req.per_stats_smem_info.size = SZ_2K;
+		req.per_stats_smem_info.start = (u32)ipa->smem_iova;
+	}
+
+	/* The smem info fields are only valid for IPA v5.5+ */
+	if (ipa->version >= IPA_VERSION_5_5 && ipa->smem_size_raw) {
+		req.smem_info_valid = 1;
+		req.smem_info.size = ipa->smem_size_raw;
 	}
 
 	return &req;
