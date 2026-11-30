@@ -270,6 +270,17 @@ static const struct qmi_msg_handler ipa_client_msg_handlers[] = {
 	{ },
 };
 
+static const struct qmi_msg_handler ipa_6_0_client_msg_handlers[] = {
+	{
+		.type		= QMI_RESPONSE,
+		.msg_id		= IPA_QMI_INIT_DRIVER,
+		.ei		= ipa_init_modem_driver_rsp_ei,
+		.decoded_size	= 32,
+		.fn		= ipa_client_init_driver,
+	},
+	{ },
+};
+
 /* Return a pointer to an init modem driver request structure, which contains
  * configuration parameters for the modem.  The modem may be started multiple
  * times, but generally these parameters don't change so we can reuse the
@@ -416,6 +427,7 @@ static void ipa_client_init_driver_work(struct work_struct *work)
 {
 	unsigned long timeout = msecs_to_jiffies(QMI_INIT_DRIVER_TIMEOUT);
 	const struct ipa_init_modem_driver_req *req;
+	int init_driver_req_zs = IPA_QMI_INIT_DRIVER_REQ_SZ;
 	struct ipa_qmi *ipa_qmi;
 	struct qmi_handle *qmi;
 	struct qmi_txn txn;
@@ -434,6 +446,12 @@ static void ipa_client_init_driver_work(struct work_struct *work)
 		dev_err(dev, "error %d preparing init driver request\n", ret);
 		return;
 	}
+
+	if (ipa->version < IPA_VERSION_6_0 && ipa->version >= IPA_VERSION_5_1)
+		init_driver_req_zs = 197;
+	else if (ipa->version >= IPA_VERSION_6_0)
+		init_driver_req_zs = 202;
+
 
 	/* Send the request, and if successful wait for its response */
 	req = init_modem_driver_req(ipa_qmi);
@@ -506,9 +524,15 @@ int ipa_qmi_setup(struct ipa *ipa)
 	/* The client handle is only used for sending an INIT_DRIVER request
 	 * to the modem, and receiving its response message.
 	 */
-	ret = qmi_handle_init(&ipa_qmi->client_handle,
-			      IPA_QMI_CLIENT_MAX_RCV_SZ, &ipa_client_ops,
-			      ipa_client_msg_handlers);
+	if (ipa->version >= IPA_VERSION_6_0)
+		ret = qmi_handle_init(&ipa_qmi->client_handle,
+				IPA_QMI_CLIENT_MAX_RCV_SZ, &ipa_client_ops,
+				ipa_6_0_client_msg_handlers);
+	else
+		ret = qmi_handle_init(&ipa_qmi->client_handle,
+				IPA_QMI_CLIENT_MAX_RCV_SZ, &ipa_client_ops,
+				ipa_client_msg_handlers);
+
 	if (ret)
 		goto err_server_handle_release;
 
