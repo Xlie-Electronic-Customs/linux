@@ -64,6 +64,30 @@ struct drm_dsc_rc_range_parameters {
 };
 
 /**
+ * struct drm_dsc_slice_multiple - DSC Muiltiple slice
+ *
+ * This defines multiple slice parameters used by the DSC engine.
+ */
+struct drm_dsc_slice_multiple {
+	/**
+	 * @hdisplay: horizontal display size
+	 */
+	u16 hdisplay;
+	/**
+	 * @vdisplay: vertical display size
+	 */
+	u16 vdisplay;
+	/**
+	 *  @slice_width: Width of each slice in pixels
+	 */
+	u16 slice_width;
+	/**
+	 * @slice_height: Slice height in pixels
+	 */
+	u16 slice_height;
+};
+
+/**
  * struct drm_dsc_config - Parameters required to configure DSC
  *
  * Driver populates this structure with all the parameters required
@@ -97,6 +121,10 @@ struct drm_dsc_config {
 	 * @slice_height: Slice height in pixels
 	 */
 	u16 slice_height;
+	/**
+	 * @slice_multiple: Multiple slice height and width in pixels
+	 */
+	struct drm_dsc_slice_multiple slice_multiple[10];
 	/**
 	 * @simple_422: True if simple 4_2_2 mode is enabled else False
 	 */
