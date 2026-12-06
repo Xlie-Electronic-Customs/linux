@@ -2048,6 +2048,16 @@ static void dpu_encoder_prep_dsc(struct dpu_encoder_virt *dpu_enc,
 	if (enc_master->intf_mode == INTF_MODE_VIDEO)
 		dsc_common_mode |= DSC_MODE_VIDEO;
 
+	if (dsc->slice_multiple[0].hdisplay) {
+		for (int i = 0; i < ARRAY_SIZE(dsc->slice_multiple); i++) {
+			if (dsc->slice_multiple[i].hdisplay == pic_width && dsc->slice_multiple[i].vdisplay == dsc->pic_height) {
+				dsc->slice_height = dsc->slice_multiple[i].slice_height;
+				dsc->slice_width = dsc->slice_multiple[i].slice_width;
+				break;
+			}
+		}
+	}
+
 	this_frame_slices = pic_width / dsc->slice_width;
 	intf_ip_w = this_frame_slices * dsc->slice_width;
 

@@ -2623,6 +2623,16 @@ enum drm_mode_status msm_dsi_host_check_dsc(struct mipi_dsi_host *host,
 	if (!msm_host->dsc)
 		return MODE_OK;
 
+	if (dsc->slice_multiple[0].hdisplay) {
+		for (int i = 0; i < ARRAY_SIZE(dsc->slice_multiple); i++) {
+			if (dsc->slice_multiple[i].hdisplay == pic_width && dsc->slice_multiple[i].vdisplay == pic_height) {
+				dsc->slice_height = dsc->slice_multiple[i].slice_height;
+				dsc->slice_width = dsc->slice_multiple[i].slice_width;
+				break;
+			}
+		}
+	}
+
 	if (pic_width % dsc->slice_width) {
 		pr_err("DSI: pic_width %d has to be multiple of slice %d\n",
 		       pic_width, dsc->slice_width);
