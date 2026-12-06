@@ -472,6 +472,28 @@ static const struct drm_panel_funcs panel_samsung_amb670yf07_1440_3216_dsc_panel
 	.get_modes = panel_samsung_amb670yf07_1440_3216_dsc_get_modes,
 };
 
+static const struct drm_dsc_slice_multiple panel_samsung_amb670yf07_1440_3216_dsc_slices[] = {
+	{ /* FHD mode */
+		.hdisplay = 1080,
+		.vdisplay = 2412,
+		.slice_width = 540,
+		.slice_height = 36,
+	},
+	{ /* WQHD mode */
+		.hdisplay = 1440,
+		.vdisplay = 3216,
+		.slice_width = 720,
+		.slice_height = 24,
+	},
+};
+
+static void panel_samsung_amb670yf07_1440_3216_dsc_get_slices(struct drm_dsc_config *dsc)
+{
+
+	for (int i = 0; i < ARRAY_SIZE(panel_samsung_amb670yf07_1440_3216_dsc_slices); i++)
+		dsc->slice_multiple[i] = panel_samsung_amb670yf07_1440_3216_dsc_slices[i];
+}
+
 static int panel_samsung_amb670yf07_1440_3216_dsc_bl_update_status(struct backlight_device *bl)
 {
 	struct mipi_dsi_device *dsi = bl_get_data(bl);
@@ -578,6 +600,9 @@ static int panel_samsung_amb670yf07_1440_3216_dsc_probe(struct mipi_dsi_device *
 	/* TODO: Pass slice_per_pkt = 2 */
 	ctx->dsc.slice_height = 36;
 	ctx->dsc.slice_width = 540;
+
+	panel_samsung_amb670yf07_1440_3216_dsc_get_slices(&ctx->dsc);
+
 	/*
 	 * TODO: hdisplay should be read from the selected mode once
 	 * it is passed back to drm_panel (in prepare?)
