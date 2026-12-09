@@ -19,6 +19,7 @@
 #include <drm/drm_panel.h>
 #include <drm/drm_probe_helper.h>
 #include <drm/drm_crtc.h>
+#include <drm/drm_print.h>
 
 struct panel_samsung_amb670yf07_1440_3216_dsc {
 	struct drm_panel panel;
@@ -375,9 +376,7 @@ static const struct drm_display_mode panel_samsung_amb670yf07_1440_3216_dsc_mode
 		.vsync_start = 2412 + 2,
 		.vsync_end = 2412 + 2 + 2,
 		.vtotal = 2412 + 2 + 2 + 8,
-		.width_mm = 70,
-		.height_mm = 156,
-		.type = DRM_MODE_TYPE_DRIVER,
+		.type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED,
 	},
 	{ /* FHD 90Hz mode */
 		.clock = (1080 + 64 + 8 + 49) * (2412 + 2 + 2 + 8) * 90 / 1000,
@@ -389,8 +388,6 @@ static const struct drm_display_mode panel_samsung_amb670yf07_1440_3216_dsc_mode
 		.vsync_start = 2412 + 2,
 		.vsync_end = 2412 + 2 + 2,
 		.vtotal = 2412 + 2 + 2 + 8,
-		.width_mm = 70,
-		.height_mm = 156,
 		.type = DRM_MODE_TYPE_DRIVER,
 	},
 	{ /* FHD 60Hz mode */
@@ -403,8 +400,6 @@ static const struct drm_display_mode panel_samsung_amb670yf07_1440_3216_dsc_mode
 		.vsync_start = 2412 + 2,
 		.vsync_end = 2412 + 2 + 2,
 		.vtotal = 2412 + 2 + 2 + 8,
-		.width_mm = 70,
-		.height_mm = 156,
 		.type = DRM_MODE_TYPE_DRIVER,
 	},
 	{ /* WQHD 120Hz mode */
@@ -417,8 +412,6 @@ static const struct drm_display_mode panel_samsung_amb670yf07_1440_3216_dsc_mode
 		.vsync_start = 3216 + 8,
 		.vsync_end = 3216 + 8 + 8,
 		.vtotal = 3216 + 8 + 8 + 8,
-		.width_mm = 70,
-		.height_mm = 156,
 		.type = DRM_MODE_TYPE_DRIVER,
 	},
 	{ /* WQHD 90Hz mode */
@@ -431,8 +424,6 @@ static const struct drm_display_mode panel_samsung_amb670yf07_1440_3216_dsc_mode
 		.vsync_start = 3216 + 8,
 		.vsync_end = 3216 + 8 + 8,
 		.vtotal = 3216 + 8 + 8 + 8,
-		.width_mm = 70,
-		.height_mm = 156,
 		.type = DRM_MODE_TYPE_DRIVER,
 	},
 	{ /* WQHD 60Hz mode */
@@ -445,8 +436,6 @@ static const struct drm_display_mode panel_samsung_amb670yf07_1440_3216_dsc_mode
 		.vsync_start = 3216 + 8,
 		.vsync_end = 3216 + 8 + 8,
 		.vtotal = 3216 + 8 + 8 + 8,
-		.width_mm = 70,
-		.height_mm = 156,
 		.type = DRM_MODE_TYPE_DRIVER,
 	},
 };
@@ -455,13 +444,34 @@ static int panel_samsung_amb670yf07_1440_3216_dsc_get_modes(struct drm_panel *pa
 							    struct drm_connector *connector)
 {
 	struct panel_samsung_amb670yf07_1440_3216_dsc *ctx = to_panel_samsung_amb670yf07_1440_3216_dsc(panel);
+	struct drm_device *dev = connector->dev;
+	struct drm_display_mode *mode;
+	const struct drm_display_mode *fixed_mode;
+	struct drm_display_info info = {
+		.width_mm = 70,
+		.height_mm = 156,
+		.panel_type = DRM_MODE_PANEL_TYPE_OLED,
+	};
+
 	ctx->connector = connector;
+
+	connector->display_info = info;
 
 	int count = 0;
 
-	for (int i = 0; i < ARRAY_SIZE(panel_samsung_amb670yf07_1440_3216_dsc_modes); i++)
-		count += drm_connector_helper_get_modes_fixed(connector,
-						    &panel_samsung_amb670yf07_1440_3216_dsc_modes[i]);
+	for (int i = 0; i < ARRAY_SIZE(panel_samsung_amb670yf07_1440_3216_dsc_modes); i++) {
+		fixed_mode = &panel_samsung_amb670yf07_1440_3216_dsc_modes[i];
+
+		mode = drm_mode_duplicate(dev, fixed_mode);
+		if (mode) {
+			drm_mode_set_name(mode);
+			drm_mode_probed_add(connector, mode);
+
+			count += 1;
+		} else
+			drm_err(dev, "Failed to duplicate mode " DRM_MODE_FMT "\n",
+				DRM_MODE_ARG(fixed_mode));
+	}
 
 	return count;
 }
