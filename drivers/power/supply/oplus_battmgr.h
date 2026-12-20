@@ -903,6 +903,7 @@ struct oplus_voocphy_manager {
 	bool fastchg_to_warm_full;
 	int fast_chg_type;
 	int last_fast_chg_type;
+	u32 adsp_voocphy_rx_data;
 	bool fastchg_err_commu;
 	bool fastchg_reactive;
 	bool fastchg_real_allow;
@@ -948,6 +949,7 @@ struct battery_chg_dev {
 
 	bool restrict_chg_en;
 	bool plugin_already_run;
+	bool prev_usb_in_status;
 
 	u32 *thermal_levels;
 	const char *wls_fw_name;
@@ -968,8 +970,10 @@ struct battery_chg_dev {
 	struct delayed_work publish_close_cp_item_work;
 	struct delayed_work suspend_check_work;
 	struct delayed_work adsp_voocphy_status_work;
+	struct delayed_work adsp_voocphy_check_charger_out_work;
 	struct delayed_work otg_init_work;
 	struct delayed_work cid_status_change_work;
+	struct delayed_work typec_state_change_work;
 	struct delayed_work usbtemp_recover_work;
 	struct delayed_work adsp_crash_recover_work;
 	struct delayed_work crash_track_work;
@@ -1047,6 +1051,7 @@ struct battery_chg_dev {
 	struct mutex    read_buffer_lock;
 	struct completion    oem_read_ack;
 	struct oem_read_buffer_resp_msg  read_buffer_dump;
+	u32 read_buffer_size;
 	struct mutex    bcc_read_buffer_lock;
 	struct completion    bcc_read_ack;
 	struct oem_read_buffer_resp_msg  bcc_read_buffer_dump;
@@ -1067,8 +1072,20 @@ struct battery_chg_dev {
 	bool adsp_voocphy_err_check;
 	struct mutex chg_en_lock;
 	bool chg_en;
+	bool charge_configured;
+	bool aicl_pending;
+	bool protection_stopped;
+	bool voltage_diff_stopped;
+	bool battery_voltage_mismatch;
+	u8 battery_voltage_diff_count;
+	bool match_temp_valid;
+	int match_temp;
 	bool cid_status;
 	bool force_svooc;
+	bool adsp_notify_ap_suspend;
+	bool usb_suspended;
+	bool cp_bypass_initialized;
+	bool cp_mos_enabled;
 
 	struct delayed_work pd_type_check_work;
 	bool status_wake_lock_on;
