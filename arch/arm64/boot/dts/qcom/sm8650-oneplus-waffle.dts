@@ -6,6 +6,7 @@
 /dts-v1/;
 
 #include <dt-bindings/arm/qcom,ids.h>
+#include <dt-bindings/leds/common.h>
 #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 #include "sm8650.dtsi"
 #include "pm8010.dtsi"
@@ -89,6 +90,23 @@
 					};
 				};
 			};
+		};
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		pinctrl-0 = <&key_vol_up_default>;
+		pinctrl-names = "default";
+
+		key-volume-down {
+			label = "Volume Down";
+			linux,code = <KEY_VOLUMEDOWN>;
+			gpios = <&pm8550_gpios 6 GPIO_ACTIVE_LOW>;
+			linux,input-type = <EV_KEY>;
+			debounce-interval = <15>;
+			linux,can-disable;
+			wakeup-source;
 		};
 	};
 
@@ -250,6 +268,8 @@
 			regulator-min-microvolt = <1800000>;
 			regulator-max-microvolt = <3008000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
+						   RPMH_REGULATOR_MODE_HPM>;
 		};
 
 		vreg_l8b_1p8: ldo8 {
@@ -265,7 +285,7 @@
 		vreg_l9b_2p9: ldo9 {
 			regulator-name = "vreg_l9b_2p9";
 			regulator-min-microvolt = <2960000>;
-			regulator-max-microvolt = <3008000>;
+			regulator-max-microvolt = <3160000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 			regulator-allow-set-load;
 			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
@@ -275,7 +295,7 @@
 		vreg_l11b_1p2: ldo11 {
 			regulator-name = "vreg_l11b_1p2";
 			regulator-min-microvolt = <1200000>;
-			regulator-max-microvolt = <1504000>;
+			regulator-max-microvolt = <1200000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 			regulator-allow-set-load;
 			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
@@ -295,7 +315,7 @@
 		vreg_l13b_3p0: ldo13 {
 			regulator-name = "vreg_l13b_3p0";
 			regulator-min-microvolt = <3000000>;
-			regulator-max-microvolt = <3000000>;
+			regulator-max-microvolt = <3200000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 			regulator-allow-set-load;
 			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
@@ -304,7 +324,7 @@
 
 		vreg_l14b_3p2: ldo14 {
 			regulator-name = "vreg_l14b_3p2";
-			regulator-min-microvolt = <3200000>;
+			regulator-min-microvolt = <3008000>;
 			regulator-max-microvolt = <3200000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 			regulator-allow-set-load;
@@ -578,17 +598,17 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
-		vreg_l5m_1p8: ldo5 {
-			regulator-name = "vreg_l5m_1p8";
-			regulator-min-microvolt = <1800000>;
-			regulator-max-microvolt = <1800000>;
+		vreg_l5m_3p3: ldo5 {
+			regulator-name = "vreg_l5m_3p3";
+			regulator-min-microvolt = <3304000>;
+			regulator-max-microvolt = <3304000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
-		vreg_l6m_2p8: ldo6 {
-			regulator-name = "vreg_l6m_2p8";
-			regulator-min-microvolt = <2800000>;
-			regulator-max-microvolt = <2800000>;
+		vreg_l6m_1p8: ldo6 {
+			regulator-name = "vreg_l6m_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
@@ -633,21 +653,21 @@
 		vreg_l3n_1p8: ldo3 {
 			regulator-name = "vreg_l3n_1p8";
 			regulator-min-microvolt = <1800000>;
-			regulator-max-microvolt = <1800000>;
+			regulator-max-microvolt = <2960000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
 		vreg_l4n_1p8: ldo4 {
 			regulator-name = "vreg_l4n_1p8";
 			regulator-min-microvolt = <1800000>;
-			regulator-max-microvolt = <1800000>;
+			regulator-max-microvolt = <2960000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
 		vreg_l5n_2p8: ldo5 {
 			regulator-name = "vreg_l5n_2p8";
 			regulator-min-microvolt = <2800000>;
-			regulator-max-microvolt = <2800000>;
+			regulator-max-microvolt = <3304000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
@@ -668,7 +688,8 @@
 };
 
 &iris {
-	status = "okay";
+	status = "disaled";
+	firmware-name = "qcom/sm8450/OnePlus/Waffle/vpu20_4v.mbn";
 };
 
 &lpass_tlmm {
@@ -691,14 +712,13 @@
 	status = "okay";
 
 	panel@0 {
-		compatible = "visionox,vtdr6130";
+		compatible = "samsung,aa545";
 		reg = <0>;
 
-		reset-gpios = <&tlmm 133 GPIO_ACTIVE_LOW>;
+		reset-gpios = <&tlmm 133 GPIO_ACTIVE_HIGH>;
 
 		vddio-supply = <&vreg_l12b_1p8>;
-		vci-supply = <&vreg_l13b_3p0>;
-		vdd-supply = <&vreg_l11b_1p2>;
+		vci-supply = <&vreg_l13b_3p0>; /* regulator must be with 3200000 min voltage*/
 
 		pinctrl-0 = <&disp0_reset_n_active>, <&mdp_vsync>;
 		pinctrl-1 = <&disp0_reset_n_suspend>, <&mdp_vsync>;
@@ -738,31 +758,19 @@
 };
 
 &pcieport0 {
-	reset-gpios = <&tlmm 94 GPIO_ACTIVE_LOW>;
-	wake-gpios = <&tlmm 96 GPIO_ACTIVE_LOW>;
-};
-
-&pcie1 {
-	pinctrl-0 = <&pcie1_default_state>;
-	pinctrl-names = "default";
-
-	status = "okay";
-};
-
-&pcie1_phy {
-	vdda-phy-supply = <&vreg_l3e_0p9>;
-	vdda-pll-supply = <&vreg_l3i_1p2>;
-	vdda-qref-supply = <&vreg_l1i_0p88>;
-
-	status = "okay";
-};
-
-&pcie1_port0 {
-	reset-gpios = <&tlmm 97 GPIO_ACTIVE_LOW>;
-	wake-gpios = <&tlmm 99 GPIO_ACTIVE_LOW>;
+	reset-gpios = <&tlmm 94 GPIO_ACTIVE_HIGH>;
+	wake-gpios = <&tlmm 96 GPIO_ACTIVE_HIGH>;
 };
 
 &pm8550_gpios {
+	key_vol_up_default: key_vol_up_default {
+		pins = "gpio6";
+		function = "normal";
+		input-enable;
+		bias-pull-up;
+		power-source = <1>;
+	};
+
 	sdc2_card_det_n: sdc2-card-det-state {
 		pins = "gpio12";
 		function = "normal";
@@ -794,28 +802,43 @@
 	status = "okay";
 };
 
+&pm8550_flash {
+	status = "okay";
+
+	led-0 {
+		function = LED_FUNCTION_FLASH;
+		color = <LED_COLOR_ID_WHITE>;
+		led-sources = <1>, <4>;
+		led-max-microamp = <500000>;
+		flash-max-microamp = <1500000>;
+		flash-max-timeout-us = <1280000>;
+		function-enumerator = <0>;
+	};
+
+	led-1 {
+		function = LED_FUNCTION_FLASH;
+		color = <LED_COLOR_ID_YELLOW>;
+		led-sources = <2>, <3>;
+		led-max-microamp = <500000>;
+		flash-max-microamp = <1500000>;
+		flash-max-timeout-us = <1280000>;
+		function-enumerator = <1>;
+	};
+};
+
 &qupv3_id_1 {
 	status = "okay";
 };
 
 &remoteproc_adsp {
-	firmware-name = "qcom/sm8650/adsp.mbn",
-			"qcom/sm8650/adsp_dtb.mbn";
-
 	status = "okay";
 };
 
 &remoteproc_cdsp {
-	firmware-name = "qcom/sm8650/cdsp.mbn",
-			"qcom/sm8650/cdsp_dtb.mbn";
-
 	status = "okay";
 };
 
 &remoteproc_mpss {
-	firmware-name = "qcom/sm8650/modem.mbn",
-			"qcom/sm8650/modem_dtb.mbn";
-
 	status = "okay";
 };
 
@@ -832,15 +855,15 @@
 	pinctrl-1 = <&sdc2_sleep>, <&sdc2_card_det_n>;
 	pinctrl-names = "default", "sleep";
 
-	status = "okay";
+	status = "disabled";
 };
 
 &sleep_clk {
-	clock-frequency = <32764>;
+	clock-frequency = <32000>;
 };
 
 &swr0 {
-	status = "okay";
+	status = "disabled";
 
 	/* WSA8845, Speaker Left */
 	left_spkr: speaker@0,0 {
@@ -891,7 +914,7 @@
 
 &tlmm {
 	/* Reserved I/Os for NFC */
-	gpio-reserved-ranges = <32 8>, <74 1>;
+	gpio-reserved-ranges = <36 4>, <74 1>;
 
 	disp0_reset_n_active: disp0-reset-n-active-state {
 		pins = "gpio133";
