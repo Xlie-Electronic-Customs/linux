@@ -8,6 +8,7 @@
 #include <linux/gpio/consumer.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
+#include <linux/regulator/consumer.h>
 
 #include <video/mipi_display.h>
 
@@ -30,15 +31,78 @@ struct panel_aa545_p_3_a0005_dsc {
 	struct regulator_bulk_data *supplies;
 };
 
+struct panel_dsc_pps {
+	u8 type;
+	u8 null[5];
+	struct drm_dsc_picture_parameter_set pps;
+};
+
 static inline
 struct panel_aa545_p_3_a0005_dsc *to_panel_aa545_p_3_a0005_dsc(struct drm_panel *panel)
 {
 	return container_of_const(panel, struct panel_aa545_p_3_a0005_dsc, panel);
 }
 
+static const struct regulator_bulk_data panel_aa545_p_3_a0005_dsc_supplies[] = {
+	{ .supply = "vddio" },
+	{ .supply = "vci" },
+};
+
+static int panel_aa545_p_3_a0005_dsc_power_on(struct panel_aa545_p_3_a0005_dsc *ctx)
+{
+	int ret;
+
+	ret = regulator_set_load(ctx->supplies[0].consumer, 220000);
+	if (ret)
+		return ret;
+
+	ret = regulator_enable(ctx->supplies[0].consumer);
+	if (ret)
+		goto err_dis_vddio;
+	usleep_range(3000, 3020);
+
+	ret = regulator_set_load(ctx->supplies[1].consumer, 10000);
+	if (ret)
+		return ret;
+
+	ret = regulator_set_voltage(ctx->supplies[1].consumer, 3200000, 3200000);
+	if (ret)
+		return ret;
+
+	ret = regulator_enable(ctx->supplies[1].consumer);
+	if (ret)
+		goto err_dis_vci;
+	msleep(15);
+
+	return 0;
+
+err_dis_vci:
+	usleep_range(1000, 1010);
+	regulator_set_load(ctx->supplies[1].consumer, 300);
+	regulator_disable(ctx->supplies[1].consumer);
+
+err_dis_vddio:
+	msleep(30);
+	regulator_set_load(ctx->supplies[0].consumer, 8000);
+	regulator_disable(ctx->supplies[0].consumer);
+
+	return ret;
+}
+
+static void panel_aa545_p_3_a0005_dsc_power_off(struct panel_aa545_p_3_a0005_dsc *ctx)
+{
+	usleep_range(1000, 1010);
+	regulator_set_load(ctx->supplies[1].consumer, 300);
+	regulator_disable(ctx->supplies[1].consumer);
+
+	msleep(30);
+	regulator_set_load(ctx->supplies[0].consumer, 8000);
+	regulator_disable(ctx->supplies[0].consumer);
+}
+
 static void panel_aa545_p_3_a0005_dsc_reset(struct panel_aa545_p_3_a0005_dsc *ctx)
 {
-	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+	gpiod_direction_output(ctx->reset_gpio, 1);
 	usleep_range(10000, 10100);
 	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
 	usleep_range(5000, 5100);
@@ -46,8 +110,17 @@ static void panel_aa545_p_3_a0005_dsc_reset(struct panel_aa545_p_3_a0005_dsc *ct
 	msleep(30);
 }
 
-static int panel_aa545_p_3_a0005_dsc_on(struct panel_aa545_p_3_a0005_dsc *ctx)
+static void panel_aa545_p_3_a0005_dsc_set_pps(struct panel_aa545_p_3_a0005_dsc *ctx)
 {
+	struct panel_dsc_pps pps = { .type = 0x81 };
+
+	drm_dsc_pps_payload_pack(&pps.pps, &ctx->dsc);
+	mipi_dsi_dcs_write_buffer(ctx->dsi, &pps, sizeof(pps));
+}
+
+static int panel_aa545_p_3_a0005_dsc_enable(struct drm_panel *panel)
+{
+	struct panel_aa545_p_3_a0005_dsc *ctx = to_panel_aa545_p_3_a0005_dsc(panel);
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
 	struct drm_display_mode *mode = &ctx->connector->state->crtc->state->mode;
 	int vrefresh = drm_mode_vrefresh(mode);
@@ -70,22 +143,7 @@ static int panel_aa545_p_3_a0005_dsc_on(struct panel_aa545_p_3_a0005_dsc *ctx)
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x08, 0x58, 0x07);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x8a, 0x01);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x8b, 0x11, 0xe0);
-	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x81,
-				     0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x00,
-				     0x00, 0xab, 0x30, 0x80, 0x0c, 0x60, 0x05,
-				     0xa0, 0x00, 0x16, 0x02, 0xd0, 0x02, 0xd0,
-				     0x02, 0x00, 0x02, 0xc2, 0x00, 0x20, 0x02,
-				     0x1b, 0x00, 0x0a, 0x00, 0x0f, 0x05, 0xb7,
-				     0x03, 0x78, 0x18, 0x00, 0x10, 0xf0, 0x07,
-				     0x10, 0x20, 0x00, 0x06, 0x0f, 0x0f, 0x33,
-				     0x0e, 0x1c, 0x2a, 0x38, 0x46, 0x54, 0x62,
-				     0x69, 0x70, 0x77, 0x79, 0x7b, 0x7d, 0x7e,
-				     0x02, 0x02, 0x22, 0x00, 0x2a, 0x40, 0x2a,
-				     0xbe, 0x3a, 0xfc, 0x3a, 0xfa, 0x3a, 0xf8,
-				     0x3b, 0x38, 0x3b, 0x78, 0x3b, 0xb6, 0x4b,
-				     0xb6, 0x4b, 0xf4, 0x4b, 0xf4, 0x6c, 0x34,
-				     0x84, 0x74, 0x00, 0x00, 0x00, 0x00, 0x00,
-				     0x00);
+	panel_aa545_p_3_a0005_dsc_set_pps(ctx);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x08, 0x58, 0x4f);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x80, 0x01);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x81, 0x02);
@@ -296,17 +354,9 @@ static int panel_aa545_p_3_a0005_dsc_on(struct panel_aa545_p_3_a0005_dsc *ctx)
 	return dsi_ctx.accum_err;
 }
 
-static int panel_aa545_p_3_a0005_dsc_timing-switch-compensation(struct panel_aa545_p_3_a0005_dsc *ctx)
+static int panel_aa545_p_3_a0005_dsc_disable(struct drm_panel *panel)
 {
-	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
-
-	ctx->dsi->mode_flags |= MIPI_DSI_MODE_LPM;
-
-	return dsi_ctx.accum_err;
-}
-
-static int panel_aa545_p_3_a0005_dsc_off(struct panel_aa545_p_3_a0005_dsc *ctx)
-{
+	struct panel_aa545_p_3_a0005_dsc *ctx = to_panel_aa545_p_3_a0005_dsc(panel);
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
 
 	ctx->dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
@@ -332,33 +382,16 @@ static int panel_aa545_p_3_a0005_dsc_prepare(struct drm_panel *panel)
 {
 	struct panel_aa545_p_3_a0005_dsc *ctx = to_panel_aa545_p_3_a0005_dsc(panel);
 	struct device *dev = &ctx->dsi->dev;
-	struct drm_dsc_picture_parameter_set pps;
 	int ret;
 
+	ret = panel_aa545_p_3_a0005_dsc_power_on(ctx);
+	if (ret) {
+		dev_err(dev, "Failed to power on panel: %d\n", ret);
+		return ret;
+	}
+
+	usleep_range(2000, 2100);
 	panel_aa545_p_3_a0005_dsc_reset(ctx);
-
-	ret = panel_aa545_p_3_a0005_dsc_on(ctx);
-	if (ret < 0) {
-		dev_err(dev, "Failed to initialize panel: %d\n", ret);
-		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
-		return ret;
-	}
-
-	drm_dsc_pps_payload_pack(&pps, &ctx->dsc);
-
-	ret = mipi_dsi_picture_parameter_set(ctx->dsi, &pps);
-	if (ret < 0) {
-		dev_err(panel->dev, "failed to transmit PPS: %d\n", ret);
-		return ret;
-	}
-
-	ret = mipi_dsi_compression_mode(ctx->dsi, true);
-	if (ret < 0) {
-		dev_err(dev, "failed to enable compression mode: %d\n", ret);
-		return ret;
-	}
-
-	msleep(28); /* TODO: Is this panel-dependent? */
 
 	return 0;
 }
@@ -366,14 +399,10 @@ static int panel_aa545_p_3_a0005_dsc_prepare(struct drm_panel *panel)
 static int panel_aa545_p_3_a0005_dsc_unprepare(struct drm_panel *panel)
 {
 	struct panel_aa545_p_3_a0005_dsc *ctx = to_panel_aa545_p_3_a0005_dsc(panel);
-	struct device *dev = &ctx->dsi->dev;
-	int ret;
 
-	ret = panel_aa545_p_3_a0005_dsc_off(ctx);
-	if (ret < 0)
-		dev_err(dev, "Failed to un-initialize panel: %d\n", ret);
+	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
 
-	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+	panel_aa545_p_3_a0005_dsc_power_off(ctx);
 
 	return 0;
 }
@@ -454,6 +483,8 @@ static int panel_aa545_p_3_a0005_dsc_get_modes(struct drm_panel *panel,
 
 static const struct drm_panel_funcs panel_aa545_p_3_a0005_dsc_panel_funcs = {
 	.prepare = panel_aa545_p_3_a0005_dsc_prepare,
+	.enable = panel_aa545_p_3_a0005_dsc_enable,
+	.disable = panel_aa545_p_3_a0005_dsc_disable,
 	.unprepare = panel_aa545_p_3_a0005_dsc_unprepare,
 	.get_modes = panel_aa545_p_3_a0005_dsc_get_modes,
 };
@@ -525,10 +556,17 @@ static int panel_aa545_p_3_a0005_dsc_probe(struct mipi_dsi_device *dsi)
 	if (IS_ERR(ctx))
 		return PTR_ERR(ctx);
 
-	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
+	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW);
 	if (IS_ERR(ctx->reset_gpio))
 		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
 				     "Failed to get reset-gpios\n");
+
+	ret = devm_regulator_bulk_get_const(dev,
+					    ARRAY_SIZE(panel_aa545_p_3_a0005_dsc_supplies),
+					    panel_aa545_p_3_a0005_dsc_supplies,
+					    &ctx->supplies);
+	if (ret)
+		return dev_err_probe(dev, ret, "Failed to get panel supplies\n");
 
 	ctx->dsi = dsi;
 	mipi_dsi_set_drvdata(dsi, ctx);
