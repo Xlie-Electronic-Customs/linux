@@ -26,6 +26,7 @@ struct panel_aa545_p_3_a0005_dsc {
 	struct mipi_dsi_device *dsi;
 	struct drm_dsc_config dsc;
 	struct gpio_desc *reset_gpio;
+	struct gpio_desc *vout_gpio;
 	struct drm_connector *connector;
 	struct drm_display_mode *current_mode;
 	struct regulator_bulk_data *supplies;
@@ -74,6 +75,8 @@ static int panel_aa545_p_3_a0005_dsc_power_on(struct panel_aa545_p_3_a0005_dsc *
 		goto err_dis_vci;
 	msleep(15);
 
+	gpiod_direction_output(ctx->vout_gpio, 1);
+
 	return 0;
 
 err_dis_vci:
@@ -98,6 +101,8 @@ static void panel_aa545_p_3_a0005_dsc_power_off(struct panel_aa545_p_3_a0005_dsc
 	msleep(30);
 	regulator_set_load(ctx->supplies[0].consumer, 8000);
 	regulator_disable(ctx->supplies[0].consumer);
+
+	gpiod_direction_output(ctx->vout_gpio, 0);
 }
 
 static void panel_aa545_p_3_a0005_dsc_reset(struct panel_aa545_p_3_a0005_dsc *ctx)
@@ -560,6 +565,11 @@ static int panel_aa545_p_3_a0005_dsc_probe(struct mipi_dsi_device *dsi)
 	if (IS_ERR(ctx->reset_gpio))
 		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
 				     "Failed to get reset-gpios\n");
+
+	ctx->vout_gpio = devm_gpiod_get(dev, "vout", GPIOD_OUT_LOW);
+	if (IS_ERR(ctx->vout_gpio))
+		return dev_err_probe(dev, PTR_ERR(ctx->vout_gpio),
+				     "Failed to get vout-gpios\n");
 
 	ret = devm_regulator_bulk_get_const(dev,
 					    ARRAY_SIZE(panel_aa545_p_3_a0005_dsc_supplies),
