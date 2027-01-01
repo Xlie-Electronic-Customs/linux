@@ -1225,10 +1225,24 @@
 };
 
 &spi4 {
-	status = "disabled";
+	status = "okay";
 
-	/* used for touchscreen */
-
+	synaptics_tcm_hbp@0 {
+		compatible = "synaptics,tcm-spi-hbp";
+		reg = <0>;
+		spi-max-frequency = <19000000>;
+		interrupt-parent = <&tlmm>;
+		interrupts = <162 0x2008>;
+		vdd-supply = <&vreg_l4b_1p8>;
+		synaptics,irq-gpio = <&tlmm 162 0x2008>;
+		synaptics,reset-gpio = <&tlmm 161 GPIO_ACTIVE_LOW>;
+		synaptics,avdd-gpio = <&tlmm 108 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "ts_spi_active";
+		pinctrl-0 = <&ts_int_active &ts_reset_active>;
+		touchpanel,panel-coords = <23040 50688>;
+		touchpanel,tx-rx-num = <17 38>;
+		touchpanel,tp_ic_type = <2>;
+	};
 };
 
 &spi11 {
@@ -1288,4 +1302,100 @@
 	status = "disabled";
 
 	/* used for EEPROM */
+};
+
+&cpu2_top_thermal {
+	trips {
+		cpu2-hot {
+			temperature = <50000>;
+			hysteresis = <1000>;
+			type = "passive";
+		};
+
+		cpu2-critical {
+			temperature = <65000>;
+			hysteresis = <1000>;
+			type = "hot";
+		};
+	};
+};
+
+&cpu3_top_thermal {
+	trips {
+		cpu3-hot {
+			temperature = <50000>;
+			hysteresis = <1000>;
+			type = "passive";
+		};
+
+		cpu3-critical {
+			temperature = <65000>;
+			hysteresis = <1000>;
+			type = "hot";
+		};
+	};
+};
+
+&cpu4_top_thermal {
+	trips {
+		cpu4-hot {
+			temperature = <50000>;
+			hysteresis = <1000>;
+			type = "passive";
+		};
+
+		cpu4-critical {
+			temperature = <65000>;
+			hysteresis = <1000>;
+			type = "hot";
+		};
+	};
+};
+
+&cpu5_top_thermal {
+	trips {
+		cpu5-hot {
+			temperature = <50000>;
+			hysteresis = <1000>;
+			type = "passive";
+		};
+
+		cpu5-critical {
+			temperature = <65000>;
+			hysteresis = <1000>;
+			type = "hot";
+		};
+	};
+};
+
+&cpu6_top_thermal {
+	trips {
+		cpu6-hot {
+			temperature = <50000>;
+			hysteresis = <1000>;
+			type = "passive";
+		};
+
+		cpu6-critical {
+			temperature = <65000>;
+			hysteresis = <1000>;
+			type = "hot";
+		};
+	};
+};
+
+&cpu7_top_thermal {
+	trips {
+		cpu7-hot {
+			temperature = <50000>;
+			hysteresis = <1000>;
+			type = "passive";
+		};
+
+		cpu7-critical {
+			temperature = <65000>;
+			hysteresis = <1000>;
+			type = "hot";
+		};
+	};
 };
