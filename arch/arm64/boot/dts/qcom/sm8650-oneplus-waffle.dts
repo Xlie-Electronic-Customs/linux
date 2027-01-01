@@ -306,6 +306,16 @@
 						   RPMH_REGULATOR_MODE_HPM>;
 		};
 
+		vreg_l4b_1p8: ldo4 {
+			regulator-name = "vreg_l4b_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-allow-set-load;
+			regulator-allowed-modes = <RPMH_REGULATOR_MODE_LPM
+						   RPMH_REGULATOR_MODE_HPM>;
+		};
+
 		vreg_l5b_3p1: ldo5 {
 			regulator-name = "vreg_l5b_3p1";
 			regulator-min-microvolt = <3104000>;
@@ -820,8 +830,8 @@
 };
 
 &pcieport0 {
-	reset-gpios = <&tlmm 94 GPIO_ACTIVE_HIGH>;
-	wake-gpios = <&tlmm 96 GPIO_ACTIVE_HIGH>;
+	reset-gpios = <&tlmm 94 GPIO_ACTIVE_LOW>;
+	wake-gpios = <&tlmm 96 GPIO_ACTIVE_LOW>;
 
 	wifi@0 {
 		compatible = "pci17cb,1107";
@@ -925,11 +935,11 @@
 };
 
 &remoteproc_mpss {
-	status = "okay";
+	status = "disabled";
 };
 
 &ipa {
-	status = "okay";
+	status = "disabled";
 };
 
 &lpass_wsamacro {
@@ -1019,6 +1029,22 @@
 		drive-strength = <2>;
 		output-low;
 		bias-pull-down;
+	};
+
+	ts_reset_active: ts_reset_active-state {
+		pins = "gpio161";
+		function = "gpio";
+		drive-strength = <8>;
+		output-low;
+		bias-disable;
+	};
+
+	ts_int_active: ts_int_active-state {
+		pins = "gpio162";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-disable;
+		input-enable;
 	};
 
 	disp0_reset_n_active: disp0-reset-n-active-state {
@@ -1116,4 +1142,11 @@
 
 &xo_board {
 	clock-frequency = <76800000>;
+};
+
+&spi4 {
+	status = "disabled";
+
+	/* used for touchscreen */
+
 };
