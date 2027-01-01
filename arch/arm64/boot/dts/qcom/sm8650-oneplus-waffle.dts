@@ -1080,6 +1080,29 @@
 		bias-pull-down;
 	};
 
+	nfc_default: nfc-default-state {
+		nfc_int_active: nfc_int_active-state {
+			pins = "gpio75";
+			function = "gpio";
+			drive-strength = <2>;
+			bias-pull-down;
+		};
+
+		nfc_enable_active: nfc_enable_active-state {
+			pins = "gpio34";
+			function = "gpio";
+			drive-strength = <2>;
+			bias-disable;
+		};
+
+		nfc_clk_req_active: nfc_clk_req_active-state {
+			pins = "gpio35";
+			function = "gpio";
+			drive-strength = <2>;
+			bias-disable;
+		};
+	};
+
 	ts_reset_active: ts_reset_active-state {
 		pins = "gpio161";
 		function = "gpio";
@@ -1261,9 +1284,20 @@
 &i2c0 {
 	clock-frequency = <400000>;
 
-	status = "disabled";
+	status = "okay";
 
-	/* used for NFC */
+	nfc: sn-nci@28 {
+		compatible = "nxp,nxp-nci-i2c";
+		reg = <0x28>;
+
+		enable-gpios = <&tlmm 34 GPIO_ACTIVE_HIGH>;
+
+		interrupt-parent = <&tlmm>;
+		interrupts = <75 0>;
+
+		pinctrl-names = "default";
+		pinctrl-0 = <&nfc_default>;
+	};
 };
 
 &i2c3 {
