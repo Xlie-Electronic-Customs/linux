@@ -30,6 +30,7 @@
  */
 
 #include <linux/spi/spi.h>
+#include <linux/of.h>
 #include "syna_tcm2.h"
 #include <linux/pinctrl/consumer.h>
 
@@ -43,6 +44,22 @@ static unsigned int buf_size;
 static struct spi_transfer *xfer;
 
 struct platform_device *syna_spi_device;
+
+static int syna_of_get_named_gpio(struct device_node *np, const char *con_id)
+{
+	struct gpio_desc *desc;
+	int gpio;
+
+	desc = fwnode_gpiod_get_index(of_fwnode_handle(np), con_id, 0,
+				      GPIOD_ASIS, "syna_tcm2");
+	if (IS_ERR(desc))
+		return PTR_ERR(desc);
+
+	gpio = desc_to_gpio(desc);
+	gpiod_put(desc);
+
+	return gpio;
+}
 
 static struct device *syna_request_managed_device(void) {
 	if (!syna_spi_device)
@@ -333,7 +350,7 @@ static int syna_spi_parse_dt(struct syna_hw_interface *hw_if, struct device *dev
 
 	prop = of_find_property(np, "synaptics,irq-gpio", NULL);
 	if (prop && prop->length) {
-		attn->irq_gpio = of_get_named_gpio(np, "synaptics,irq-gpio", 0);
+		attn->irq_gpio = syna_of_get_named_gpio(np, "synaptics,irq");
 	} else {
 		attn->irq_gpio = -1;
 	}
@@ -343,7 +360,7 @@ static int syna_spi_parse_dt(struct syna_hw_interface *hw_if, struct device *dev
 
 	prop = of_find_property(np, "synaptics,avdd-gpio", NULL);
 	if (prop && prop->length) {
-		pwr->avdd_gpio = of_get_named_gpio(np, "synaptics,avdd-gpio", 0);
+		pwr->avdd_gpio = syna_of_get_named_gpio(np, "synaptics,avdd");
 	} else {
 		pwr->avdd_gpio = -1;
 	}
@@ -353,7 +370,7 @@ static int syna_spi_parse_dt(struct syna_hw_interface *hw_if, struct device *dev
 
 	prop = of_find_property(np, "synaptics,reset-gpio", NULL);
 	if (prop && prop->length) {
-		rst->reset_gpio = of_get_named_gpio(np, "synaptics,reset-gpio", 0);
+		rst->reset_gpio = syna_of_get_named_gpio(np, "synaptics,reset");
 	} else {
 		rst->reset_gpio = -1;
 	}
