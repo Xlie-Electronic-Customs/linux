@@ -1246,9 +1246,15 @@
 };
 
 &spi11 {
-	status = "disabled";
+	status = "okay";
 
-	/* used for IR */
+	irled@0 {
+		compatible = "ir-spi-led";
+		reg = <0>;
+
+		spi-max-frequency = <5000000>;
+		duty-cycle = /bits/ 8 <33>;
+	};
 
 };
 
