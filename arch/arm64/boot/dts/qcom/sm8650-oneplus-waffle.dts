@@ -852,6 +852,10 @@
 	status = "okay";
 };
 
+&mdss_dp0 {
+	status = "okay";
+};
+
 &gpu {
 	status = "okay";
 };
@@ -1202,6 +1206,22 @@
 
 &xo_board {
 	clock-frequency = <76800000>;
+};
+
+&qupv3_id_0 {
+	status = "okay";
+};
+
+&gpi_dma1 {
+	status = "okay";
+};
+
+&qupv3_id_1 {
+	status = "okay";
+};
+
+&gpi_dma2 {
+	status = "okay";
 };
 
 &spi4 {
